@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SonyaHolic搬运站</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; }
+        .tweet-card { background-color: #ffffff; color: #0f1419; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        .tweet-text { font-size: 15px; line-height: 20px; white-space: pre-wrap; word-wrap: break-word; }
+        .quote-box { border: 1px solid #cfd9de; border-radius: 12px; padding: 12px; margin-top: 12px; background-color: #ffffff; }
+        
+        .tweet-grid-1 { display: block; border-radius: 16px; overflow: hidden; }
+        .tweet-grid-1 img { width: 100%; height: auto; border: 1px solid #cfd9de; border-radius: 16px; }
+        .tweet-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; height: 260px; border-radius: 16px; overflow: hidden; border: 1px solid #cfd9de; }
+        .tweet-grid-2 img { width: 100%; height: 100%; object-fit: cover; }
+        .tweet-grid-3 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 2px; height: 280px; border-radius: 16px; overflow: hidden; border: 1px solid #cfd9de; }
+        .tweet-grid-3 img:nth-child(1) { grid-column: 1; grid-row: 1 / 3; width: 100%; height: 100%; object-fit: cover; }
+        .tweet-grid-3 img:nth-child(2) { grid-column: 2; grid-row: 1; width: 100%; height: 100%; object-fit: cover; }
+        .tweet-grid-3 img:nth-child(3) { grid-column: 2; grid-row: 2; width: 100%; height: 100%; object-fit: cover; }
+        .tweet-grid-4 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 2px; height: 280px; border-radius: 16px; overflow: hidden; border: 1px solid #cfd9de; }
+        .tweet-grid-4 img { width: 100%; height: 100%; object-fit: cover; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+    <div id="loginPage" class="min-h-screen flex flex-col items-center justify-center p-6 bg-black text-white hidden">
+        <div class="w-full max-w-sm">
+            <div class="text-center mb-10">
+                <i class="fa-brands fa-x-twitter text-6xl mb-4"></i>
+                <h1 class="text-2xl font-bold">请输入通行码</h1>
+            </div>
+            <div class="space-y-4">
+                <input type="password" id="passwordInput" placeholder="请输入通行码" class="w-full px-5 py-4 bg-gray-900 border border-gray-700 rounded-2xl text-white text-center tracking-widest text-lg focus:outline-none">
+                <button onclick="login()" class="w-full bg-white text-black font-bold py-4 rounded-2xl">进入搬运站</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="appPage" class="hidden pb-20">
+        <div class="bg-black px-5 py-4 text-white shadow-lg sticky top-0 z-40 flex justify-between items-center">
+            <h1 class="text-lg font-bold flex items-center gap-2"><i class="fa-brands fa-x-twitter text-xl"></i> SonyaHolic搬运站</h1>
+            <button onclick="logout()" class="text-xs bg-gray-800 px-3 py-1 rounded-full text-gray-300">切换通行码</button>
+        </div>
+
+        <div class="p-4 max-w-lg mx-auto mt-2 space-y-6">
+            <div class="bg-white rounded-3xl shadow-sm border border-gray-200 p-5 space-y-4">
+                <div class="relative">
+                    <input type="text" id="linkInput" class="w-full pl-4 pr-12 py-3.5 bg-gray-50 border border-gray-300 rounded-2xl text-gray-900 text-sm focus:outline-none focus:ring-1 focus:ring-black" placeholder="粘贴 X 链接...">
+                    <button onclick="clearInput()" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-700 p-2">
+                        <i class="fa-solid fa-circle-xmark text-lg"></i>
+                    </button>
+                </div>
+                <button id="extractBtn" onclick="processLink()" class="w-full bg-black text-white font-bold py-3.5 rounded-2xl flex justify-center items-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles" id="btnIcon"></i>
+                    <span id="btnText">链接抓取 & 翻译</span>
+                </button>
+            </div>
+
+            <div id="resultArea" class="hidden space-y-5">
+                <div class="bg-white rounded-3xl shadow-sm border border-gray-200 overflow-hidden relative p-4">
+                    <div class="px-2 py-2 mb-2 bg-gray-50 flex justify-between items-center rounded-xl border border-gray-200">
+                        <span class="text-[10px] font-bold text-white bg-black px-2 py-1 rounded-md tracking-wider">排版截屏生成</span>
+                        <span class="text-[10px] text-gray-400"><i class="fa-regular fa-image"></i> 使用下方按钮保存</span>
+                    </div>
+                    <div class="w-full bg-white flex justify-center p-1" id="screenshotOutput"></div>
+                    <button onclick="downloadScreenshot()" class="mt-3 w-full bg-emerald-600 active:bg-emerald-700 text-white font-bold py-3.5 rounded-xl flex justify-center items-center gap-2 shadow-sm text-sm">
+                        <i class="fa-solid fa-cloud-arrow-down"></i> 下载截屏图片到相册
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-3xl shadow-sm border border-gray-200 p-5">
+                    <div id="finalText" class="bg-gray-50 p-4 rounded-xl text-gray-900 text-[13px] whitespace-pre-wrap font-sans leading-relaxed border border-gray-300 shadow-inner"></div>
+                    <button onclick='copyText()' class="mt-4 w-full bg-black text-white font-bold py-3.5 rounded-xl flex justify-center items-center gap-2">
+                        <i class="fa-regular fa-copy"></i> 复制排版文案
+                    </button>
+
+                    <div id="mediaArea" class="mt-5 pt-5 border-t border-gray-200 hidden">
+                        <div class="mb-4 bg-blue-50 p-3 rounded-2xl border border-blue-100">
+                            <p class="text-xs font-bold text-blue-900 flex items-center gap-1"><i class="fa-solid fa-photo-film"></i> 附件提取池</p>
+                            <p class="text-[10px] text-blue-700 mt-1 leading-relaxed">💡 点击图片或视频，再通过 Safari 分享页面下载到相册。</p>
+                        </div>
+                        <!-- 多媒体列表 -->
+                        <div id="mediaGrid" class="grid grid-cols-3 gap-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🌟 隐藏的推特原生UI画布 -->
+    <div style="position: absolute; left: -9999px; top: 0;">
+        <div id="renderTemplate" class="tweet-card w-[420px] p-4 bg-white relative overflow-hidden">
+            <div id="renderParent" class="hidden relative pb-3">
+                <div class="absolute left-[23px] top-[52px] bottom-0 w-[2px] bg-[#cfd9de]"></div>
+                <div class="flex gap-3 mb-1">
+                    <img id="parentAvatar" class="w-12 h-12 rounded-full object-cover relative z-10 bg-white">
+                    <div>
+                        <div class="font-bold text-[15px] flex items-center gap-1 text-[#0f1419]"><span id="parentName"></span></div>
+                        <div class="text-[#536471] text-[15px]" id="parentHandle"></div>
+                    </div>
+                </div>
+                <div id="parentText" class="tweet-text mb-3 text-[#0f1419] ml-[60px]"></div>
+                <div id="parentImages" class="ml-[60px] mb-3 hidden"></div>
+            </div>
+
+            <div class="flex items-center gap-3 mb-3 relative z-10 bg-white">
+                <img id="renderAvatar" class="w-12 h-12 rounded-full object-cover">
+                <div>
+                    <div class="font-bold text-[15px] flex items-center gap-1 text-[#0f1419]"><span id="renderName"></span> <i class="fa-solid fa-circle-check text-blue-400 text-xs"></i></div>
+                    <div class="text-[#536471] text-[15px]" id="renderHandle"></div>
+                </div>
+            </div>
+            <div id="renderText" class="tweet-text mb-3 text-[#0f1419]"></div>
+            <div id="renderImages" class="mb-3 hidden"></div>
+            <div id="renderQuote" class="quote-box hidden"></div>
+            <div class="text-[#536471] text-[15px] mt-3 pb-3 border-b border-[#cfd9de]">
+                <span id="renderTime"></span>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed top-20 left-1/2 transform -translate-x-1/2 bg-black text-white px-6 py-3 rounded-full shadow-2xl opacity-0 transition-opacity duration-300 pointer-events-none z-50 flex items-center gap-2 text-sm whitespace-nowrap z-[9999]">
+        <i class="fa-solid fa-circle-check text-green-400"></i> <span id="toastText">成功</span>
+    </div>
+
+    <script>
+        window.onload = () => {
+            if (localStorage.getItem('bot_pwd')) {
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('appPage').classList.remove('hidden');
+            } else {
+                document.getElementById('loginPage').classList.remove('hidden');
+                document.getElementById('appPage').classList.add('hidden');
+            }
+        };
+
+        function login() {
+            const pwd = document.getElementById('passwordInput').value.trim();
+            if(!pwd) return;
+            localStorage.setItem('bot_pwd', pwd);
+            window.onload();
+        }
+
+        function logout() {
+            localStorage.removeItem('bot_pwd');
+            document.getElementById('passwordInput').value = '';
+            window.onload();
+        }
+
+        function getAuthHeaders() {
+            return {
+                'Content-Type': 'application/json',
+                'x-bot-password': localStorage.getItem('bot_pwd') || ''
+            };
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastText').innerText = msg;
+            toast.style.opacity = '1';
+            setTimeout(() => { toast.style.opacity = '0'; }, 3000);
+        }
+
+        function clearInput() {
+            document.getElementById('linkInput').value = '';
+            document.getElementById('resultArea').classList.add('hidden');
+            document.getElementById('linkInput').focus();
+        }
+
+        function formatXText(text) {
+            if (!text) return '';
+            let safeText = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return safeText.replace(/([#@][^\s\n]+)/g, '<span class="text-[#1d9bf0]">$1</span>');
+        }
+
+        function formatGMT8XTime(timestamp, views) {
+            const date = new Date(timestamp);
+            const utc = date.getTime() + (date.getTimezoneOffset() * 60000);
+            const gmt8Date = new Date(utc + (3600000 * 8));
+
+            const hh = gmt8Date.getHours().toString().padStart(2, '0');
+            const mm = gmt8Date.getMinutes().toString().padStart(2, '0');
+            const yyyy = gmt8Date.getFullYear();
+            const M = gmt8Date.getMonth() + 1;
+            const d = gmt8Date.getDate();
+
+            let viewsStr = '';
+            if (views > 0) {
+                if (views >= 10000) {
+                    let w = (views / 10000).toFixed(1);
+                    viewsStr = ` · ${w.replace('.0', '')}万 次查看`;
+                } else {
+                    viewsStr = ` · ${views} 次查看`;
+                }
+            }
+            return `${hh}:${mm} · ${yyyy}/${M}/${d}<span class="text-[#0f1419] font-bold">${viewsStr}</span>`;
+        }
+
+        function buildGridClass(count) {
+            if (count === 2) return 'tweet-grid-2';
+            if (count === 3) return 'tweet-grid-3';
+            if (count >= 4) return 'tweet-grid-4';
+            return 'tweet-grid-1';
+        }
+
+        // 【终极提取功能】：通杀图片和视频！
+        async function downloadMediaFile(url, btnElement, type) {
+            const originalHtml = btnElement.innerHTML;
+            btnElement.innerHTML = `
+                <img src="${btnElement.querySelector('img').src}" class="w-full h-full object-cover opacity-30">
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-white drop-shadow-md">
+                    <i class="fa-solid fa-spinner fa-spin text-3xl mb-1"></i>
+                    <span class="text-[10px] font-bold bg-black bg-opacity-70 px-2 py-0.5 rounded-full mt-1">打包中...</span>
+                </div>
+            `;
+            btnElement.style.pointerEvents = 'none';
+
+            try {
+                let res = await fetch(`/api/download?url=${encodeURIComponent(url)}`);
+                
+                if (!res.ok || res.status === 404) {
+                    res = await fetch('https://corsproxy.io/?' + encodeURIComponent(url));
+                }
+                
+                if (!res.ok) throw new Error('流请求失败');
+
+                const originalBlob = await res.blob();
+                
+                // 【核心黑科技】：不管图片还是视频，全部变成 application/octet-stream 诱骗苹果直接下载
+                const fileBlob = new Blob([originalBlob], { type: 'application/octet-stream' });
+                const blobUrl = URL.createObjectURL(fileBlob);
+                
+                const ext = type === 'video' ? 'mp4' : 'jpg';
+                const filename = `SonyaHolic_${type === 'video' ? 'Video' : 'Image'}_${Date.now()}.${ext}`;
+
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(blobUrl);
+                
+                showToast(`✅ ${type === 'video' ? '视频' : '图片'}打包成功，请点击"下载"`);
+            } catch (e) {
+                showToast(`⚠️ 获取失败，将尝试新页面打开`);
+                window.location.href = url;
+            } finally {
+                btnElement.innerHTML = originalHtml;
+                btnElement.style.pointerEvents = 'auto';
+            }
+        }
+
+        async function processLink() {
+            const link = document.getElementById('linkInput').value.trim();
+            if (!link) return showToast('请先粘贴链接');
+            
+            const btn = document.getElementById('extractBtn');
+            btn.disabled = true; btn.classList.replace('bg-black', 'bg-gray-400');
+            document.getElementById('btnIcon').className = "fa-solid fa-spinner fa-spin";
+            document.getElementById('btnText').innerText = "链接提取中...";
+            document.getElementById('resultArea').classList.add('hidden');
+            
+            try {
+                const res = await fetch('/api/extract', {
+                    method: 'POST',
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({ url: link })
+                });
+
+                if (res.status === 401) {
+                    showToast('通行码错误，请重新验证');
+                    logout();
+                    return;
+                }
+
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    await buildUIAndScreenshot(data.tweet);
+                    showToast('排版生成成功！');
+                    document.getElementById('resultArea').classList.remove('hidden');
+                } else {
+                    showToast(data.error || '提取失败');
+                }
+            } catch (e) { showToast('请求失败'); }
+            
+            btn.disabled = false; btn.classList.replace('bg-gray-400', 'bg-black');
+            document.getElementById('btnIcon').className = "fa-solid fa-wand-magic-sparkles";
+            document.getElementById('btnText').innerText = "链接抓取 & 翻译";
+        }
+
+        async function buildUIAndScreenshot(tweet) {
+            document.getElementById('renderAvatar').src = '';
+            document.getElementById('parentAvatar').src = '';
+            document.getElementById('finalText').innerText = tweet.finalText;
+
+            const mediaGrid = document.getElementById('mediaGrid');
+            const mediaArea = document.getElementById('mediaArea');
+            mediaGrid.innerHTML = '';
+            
+            let allMedia = [...(tweet.rawMediaUrls || [])];
+            if (tweet.parentInfo && tweet.parentInfo.rawMediaUrls) allMedia.push(...tweet.parentInfo.rawMediaUrls);
+            if (tweet.quoteInfo && tweet.quoteInfo.rawMediaUrls) allMedia.push(...tweet.quoteInfo.rawMediaUrls);
+
+            if (allMedia.length > 0) {
+                mediaArea.classList.remove('hidden');
+                allMedia.forEach(media => {
+                    if (media.type === 'video') {
+                        // 视频附件按钮
+                        mediaGrid.innerHTML += `
+                        <div onclick="downloadMediaFile('${media.url}', this, 'video')" class="cursor-pointer block relative aspect-square bg-black rounded-xl overflow-hidden shadow border border-gray-200 select-none">
+                            <img src="${media.thumbnail}" class="w-full h-full object-cover opacity-60">
+                            <div class="absolute inset-0 flex flex-col items-center justify-center text-white pointer-events-none">
+                                <i class="fa-solid fa-film text-2xl mb-1 drop-shadow-md"></i>
+                                <span class="text-[10px] font-bold bg-black bg-opacity-70 px-2 py-0.5 rounded-full mt-1">提取视频</span>
+                            </div>
+                        </div>`;
+                    } else {
+                        // 图片附件按钮 (改为与视频相同的单击提取逻辑)
+                        mediaGrid.innerHTML += `
+                        <div onclick="downloadMediaFile('${media.url}', this, 'image')" class="cursor-pointer block relative aspect-square bg-black rounded-xl overflow-hidden shadow border border-gray-200 select-none">
+                            <img src="${media.url}" class="w-full h-full object-cover opacity-80">
+                            <div class="absolute inset-0 flex flex-col items-center justify-center text-white pointer-events-none">
+                                <i class="fa-solid fa-image text-2xl mb-1 drop-shadow-md"></i>
+                                <span class="text-[10px] font-bold bg-black bg-opacity-70 px-2 py-0.5 rounded-full mt-1">提取图片</span>
+                            </div>
+                        </div>`;
+                    }
+                });
+            } else { mediaArea.classList.add('hidden'); }
+
+            document.getElementById('renderAvatar').src = tweet.avatarBase64 || '';
+            document.getElementById('renderName').innerText = tweet.authorName;
+            document.getElementById('renderHandle').innerText = tweet.authorHandle;
+            document.getElementById('renderText').innerHTML = formatXText(tweet.originalText);
+            document.getElementById('renderTime').innerHTML = formatGMT8XTime(tweet.timestamp, tweet.viewsCount);
+
+            const parentBox = document.getElementById('renderParent');
+            if (tweet.isReply && tweet.parentInfo) {
+                parentBox.classList.remove('hidden');
+                document.getElementById('parentAvatar').src = tweet.parentInfo.avatarBase64 || '';
+                document.getElementById('parentName').innerText = tweet.parentInfo.name;
+                document.getElementById('parentHandle').innerText = tweet.parentInfo.handle;
+                document.getElementById('parentText').innerHTML = formatXText(tweet.parentInfo.text);
+                
+                const pImgContainer = document.getElementById('parentImages');
+                const pImgCount = tweet.parentInfo.imagesBase64 ? tweet.parentInfo.imagesBase64.length : 0;
+                if (pImgCount > 0) {
+                    parentBox.classList.remove('pb-3');
+                    pImgContainer.classList.remove('hidden');
+                    pImgContainer.className = `ml-[60px] mb-3 ${buildGridClass(pImgCount)}`;
+                    pImgContainer.innerHTML = tweet.parentInfo.imagesBase64.slice(0, 4).map(b64 => `<img src="${b64}" />`).join('');
+                } else { pImgContainer.classList.add('hidden'); }
+            } else { parentBox.classList.add('hidden'); }
+
+            const imgContainer = document.getElementById('renderImages');
+            const imgCount = tweet.imagesBase64.length;
+            if (imgCount > 0) {
+                imgContainer.classList.remove('hidden');
+                imgContainer.className = `mb-3 ${buildGridClass(imgCount)}`;
+                imgContainer.innerHTML = tweet.imagesBase64.slice(0, 4).map(b64 => `<img src="${b64}" />`).join('');
+            } else { imgContainer.classList.add('hidden'); }
+
+            const quoteBox = document.getElementById('renderQuote');
+            if (tweet.quoteInfo) {
+                quoteBox.classList.remove('hidden');
+                let qImgHtml = '';
+                const qImgCount = tweet.quoteInfo.imagesBase64 ? tweet.quoteInfo.imagesBase64.length : 0;
+                if (qImgCount > 0) {
+                    qImgHtml = `<div class="mt-2 ${buildGridClass(qImgCount)}">` + 
+                        tweet.quoteInfo.imagesBase64.slice(0, 4).map(b64 => `<img src="${b64}" />`).join('') + `</div>`;
+                }
+                quoteBox.innerHTML = `
+                <div class="flex items-center gap-2 mb-1">
+                    <img class="w-5 h-5 rounded-full object-cover" src="${tweet.quoteInfo.avatar || ''}">
+                    <span class="font-bold text-[13px] text-[#0f1419]">${tweet.quoteInfo.name}</span>
+                    <span class="text-[#536471] text-[13px]">${tweet.quoteInfo.handle}</span>
+                </div>
+                <div class="tweet-text text-[14px] text-[#0f1419]">${formatXText(tweet.quoteInfo.text)}</div>
+                ${qImgHtml}`;
+            } else { quoteBox.classList.add('hidden'); }
+
+            await new Promise(resolve => setTimeout(resolve, 350));
+            const target = document.getElementById('renderTemplate');
+            const canvas = await html2canvas(target, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+            document.getElementById('screenshotOutput').innerHTML = `<img src="${canvas.toDataURL("image/png")}" class="w-full h-auto rounded-xl shadow border border-gray-200 pointer-events-auto" id="finalScreenshotImage" style="-webkit-touch-callout: default;">`;
+        }
+
+        function downloadScreenshot() {
+            const img = document.getElementById('finalScreenshotImage');
+            if(!img) return showToast('未找到生成的截图');
+            const a = document.createElement('a');
+            a.href = img.src;
+            a.download = `SonyaHolic_X_${Date.now()}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('已保存或请根据系统提示确认');
+        }
+
+        function copyText() {
+            const textArea = document.createElement("textarea");
+            textArea.value = document.getElementById('finalText').innerText;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+            showToast('文案已复制！');
+        }
+    </script>
+</body>
+</html>
